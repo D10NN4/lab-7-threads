@@ -105,6 +105,23 @@ void* computeProduct(void* args) { // pass in the number of the ith thread
     return NULL;
 }
 
+// Helper function to dynamically allocate a 2D MAX x MAX matrix
+int** allocateMatrix() {
+    int **matrix = (int **)malloc(MAX * sizeof(int *));
+    for (int i = 0; i < MAX; i++) {
+        matrix[i] = (int *)malloc(MAX * sizeof(int));
+    }
+    return matrix;
+}
+
+// Helper function to free a 2D MAX x MAX matrix
+void freeMatrix(int **matrix) {
+    for (int i = 0; i < MAX; i++) {
+        free(matrix[i]);
+    }
+    free(matrix);
+}
+
 // Spawn a thread to fill each cell in each result matrix.
 // How many threads will you spawn?
 int main() {
