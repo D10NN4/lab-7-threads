@@ -101,7 +101,7 @@ void* computeProduct(void* args) { // pass in the number of the ith thread
             matProductResult[i][j] = sum;
         }
     }
-    free(t_args)
+    free(t_args);
     return NULL;
 }
 
@@ -124,12 +124,27 @@ void freeMatrix(int **matrix) {
 
 // Spawn a thread to fill each cell in each result matrix.
 // How many threads will you spawn?
-int main() {
+int main(int argc, char *argv[]) {
     srand(time(0));  // Do Not Remove. Just ignore and continue below.
     
     // 0. Get the matrix size from the command line and assign it to MAX
+    if (argc > 1) {
+        MAX = atoi(argv[1]);
+    } else {
+        MAX = 20;
+    }
+
+    int num_threads = 10;
     
     // 1. Fill the matrices (matA and matB) with random values.
+    matA = allocateMatrix();
+    matB = allocateMatrix();
+    matSumResult = allocateMatrix();
+    matDiffResult = allocateMatrix();
+    matProductResult = allocateMatrix();
+
+    fillMatrix(matA);
+    fillMatrix(matB);
     
     // 2. Print the initial matrices.
     printf("Matrix A:\n");
@@ -138,6 +153,7 @@ int main() {
     printMatrix(matB);
     
     // 3. Create pthread_t objects for our threads.
+    pthread_t threads[num_threads];
     
     // 4. Create a thread for each cell of each matrix operation.
     // 
@@ -147,6 +163,37 @@ int main() {
     // One way to do this is to malloc memory for the thread number i, populate the coordinates
     // into that space, and pass that address to the thread. The thread will use that number to calcuate 
     // its portion of the matrix. The thread will then have to free that space when it's done with what's in that memory.
+    for (int i = 0; i < num_threads; i++) {
+        thread_arg_t *args = (thread_arg_t *)malloc(sizeof(thread_arg_t));
+        args->thread_id = i;
+        args->total_threads = num_threads;
+        pthread_create(&threads[i], NULL, computeSum, (void *)args);
+    }
+    for (int i = 0; i < num_threads; i++) {
+        pthread_join(threads[i], NULL);
+    }
+
+    // --- Parallel Subtraction ---
+    for (int i = 0; i < num_threads; i++) {
+        thread_arg_t *args = (thread_arg_t *)malloc(sizeof(thread_arg_t));
+        args->thread_id = i;
+        args->total_threads = num_threads;
+        pthread_create(&threads[i], NULL, computeDiff, (void *)args);
+    }
+    for (int i = 0; i < num_threads; i++) {
+        pthread_join(threads[i], NULL);
+    }
+
+    // --- Parallel Dot Product ---
+    for (int i = 0; i < num_threads; i++) {
+        thread_arg_t *args = (thread_arg_t *)malloc(sizeof(thread_arg_t));
+        args->thread_id = i;
+        args->total_threads = num_threads;
+        pthread_create(&threads[i], NULL, computeProduct, (void *)args);
+    }
+    for (int i = 0; i < num_threads; i++) {
+        pthread_join(threads[i], NULL);
+    }
     
     // 5. Wait for all threads to finish.
     
@@ -158,6 +205,14 @@ int main() {
     printMatrix(matDiffResult);
     printf("Product:\n");
     printMatrix(matProductResult);
+
+    // 7. Clean up allocated memory
+    freeMatrix(matA);
+    freeMatrix(matB);
+    freeMatrix(matSumResult);
+    freeMatrix(matDiffResult);
+    freeMatrix(matProductResult);
+
     return 0;
   
 }
