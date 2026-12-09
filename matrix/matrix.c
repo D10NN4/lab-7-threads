@@ -70,6 +70,20 @@ void* computeDiff(void* args) { // pass in the number of the ith thread
 // the cell of matSumResult at the coordinates to the inner product
 // of matA and matB.
 void* computeProduct(void* args) { // pass in the number of the ith thread
+    thread_arg_t *t_args = (thread_arg_t *)args;
+    int thread_id = t_args->thread_id;
+    int total_threads = t_args->total_threads;
+
+    int rows_per_thread = MAX / total_threads;
+    int start_row = thread_id * rows_per_thread;
+    int end_row = (thread_id == total_threads - 1) ? MAX : start_row + rows_per_thread;
+
+    for (int i = start_row; i < end_row; i++) {
+        for (int j = 0; j < MAX; j++) {
+            matDiffResult[i][j] = matA[i][j] - matB[i][j];
+        }
+    }
+    free(t_args);
     return NULL;
 }
 
